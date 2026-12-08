@@ -63,34 +63,7 @@ Single runs, for example:
 .venv/bin/python src/plots.py --results results --out figures --image_root data/hf_download/images_set
 ```
 
-## 4. Progress log (2026-11-23)
-
-1. **Data.** The training EEG was missing; only the 250 Hz test files had been downloaded. We
-   downloaded the official 100 Hz / 17-channel preprocessed release for sub-01 and sub-02 from
-   OSF. The CLIP ViT-B/32 embeddings for all 16,740 images were computed on MPS. The image
-   order (concept folder, then filename) matches the EEG trial order given in the dataset's
-   DESCRIPTION.md.
-2. **Bug found and fixed: embedding "hubness".** The first ridge run sat near chance
-   (repeat-averaged top-1 1%). Averaging 80 test repeats did not help, and the collapse
-   diagnostic was 0.98: every prediction pointed at the shared mean CLIP direction. The fix
-   subtracts the **training-split** mean CLIP embedding from the targets and from all candidate
-   embeddings (`center_targets=True` in `dataset.py`). Because the mean comes from the training
-   split only, no test information leaks. Ridge improved from 1% to 11.5% repeat-averaged top-1.
-3. **Other changes.**
-   - PCA components raised from 256 to 1024 for both baselines (ridge 9% -> 12% top-1).
-   - The ridge alpha grid now goes down to 1e-4, because the best value sat at the bottom of
-     the old grid.
-   - MPS is the default device.
-   - Spurious macOS-Accelerate matmul warnings are silenced; the numbers are unaffected.
-   - `run_all.sh` was updated for this data layout.
-4. **Sweep** (`run_all.sh`) is complete: 22 model runs, the time-resolved sweeps and the
-   figures in `figures/`.
-5. **Averaged-repeat training.** Training ridge on the mean of each training image's 4 repeats
-   (`--average_train`) gives a large gain on the repeat-averaged test (see table). This
-   setting is not yet in the sweep.
-6. **Neural-data analysis** (`src/analysis.py`, section 5 below) on the improved ridge decoder.
-
-### Results so far (200-way zero-shot, chance top-1 0.5%, top-5 2.5%)
+### Results (200-way zero-shot, chance top-1 0.5%, top-5 2.5%)
 
 Each value is the mean over 2 subjects (and 2 seeds where available). "Single" scores each of
 the 16,000 test trials on its own. "Avg" first averages the 80 repeats of each test image.
@@ -143,7 +116,7 @@ Findings:
   100–200 ms) carries the most information per window, and later activity adds information
   that complements it.
 
-## 5. Neural-data analysis (`src/analysis.py`)
+## 4. Neural-data analysis (`src/analysis.py`)
 
 ```
 .venv/bin/python src/analysis.py --sub 1 2 --n_perm 1000      # ~7 min on CPU
@@ -167,4 +140,3 @@ decodable well above chance. The time course follows the visual hierarchy: CLIP 
 structure appear first, and animacy appears about 100 ms later.
 RSA removes the mean pattern across images before computing correlation
 distances. Without that, the evoked response shared by all images dominates the RDM.
-
