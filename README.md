@@ -63,9 +63,6 @@ Single runs, for example:
 .venv/bin/python src/plots.py --results results --out figures --image_root data/hf_download/images_set
 ```
 
-Hardware: Apple-silicon Mac, 16 GB RAM. torch uses MPS by default (EEGNet ≈ 10–15 s/epoch,
-about 3x faster than CPU). Ridge takes about 8 s; PCA+MLP about 1 min; EEGNet 6–10 min for 40 epochs.
-
 ## 4. Progress log (2026-11-23)
 
 1. **Data.** The training EEG was missing; only the 250 Hz test files had been downloaded. We
@@ -168,34 +165,6 @@ Interpretation: what the EEG carries is not only image identity but structured, 
 information. The decoder's mistakes stay within category, and coarse category and animacy are
 decodable well above chance. The time course follows the visual hierarchy: CLIP and category
 structure appear first, and animacy appears about 100 ms later.
-
-Method note: RSA removes the mean pattern across images before computing correlation
+RSA removes the mean pattern across images before computing correlation
 distances. Without that, the evoked response shared by all images dominates the RDM.
 
-## 5b. Follow-up analyses (`src/followups.py`)
-
-```
-.venv/bin/python src/followups.py          # ~1 min; needs the ridge_avgtrain and eegnet_infonce_avgtrain runs
-```
-
-Running it writes `figures/analysis/followup_*.png` and `results/analysis/followups.json`;
-these outputs are not kept in the repository.
-
-| question | result |
-|---|---|
-| How does accuracy grow with the number of averaged test repeats? | Accuracy rises steeply up to ~16-32 repeats, then levels off (top-1: EEGNet 4.6% at 1 repeat -> 16.8% at 32 -> 17.1% at 80; ridge 3.3% -> 13.4% -> 13.4%). EEGNet is ahead at every k. Beyond ~32 repeats test-time noise is no longer the limit; the decoder is. |
-| Is the semantic RSA signal just low-level image similarity? | Colour-thumbnail and edge-orientation RDMs are only weakly reflected in the EEG (peak ρ 0.03 / 0.05 vs 0.11 for CLIP). Regressing both out leaves CLIP, category and animacy almost unchanged (96-99% retained, 150-500 ms; same onsets). Caveat: these are simple descriptors, and they correlate weakly with the semantic models (ρ ≤ 0.08), so this rules out only these features. An early CNN layer would be a stronger control. |
-| Which model differences are real? (paired over 200 test images, bootstrap CI, sign-flip permutation, Holm over 32 tests) | Significant: InfoNCE > MSE and > cosine for EEGNet (single top-5 +6 pt; avg top-5 +12 pt); InfoNCE EEGNet > ridge on single top-5 (+3.7 pt); averaged training helps averaged test (+8 pt ridge, +12 pt EEGNet top-5) and slightly hurts single trials. **Not significant:** best EEGNet vs best ridge with averaged training (avg top-1 +3.8 pt, CI -0.5..+8.0). |
-| Which images are decodable, and why? (EEGNet-InfoNCE, per-image single-trial top-5 rate) | Difficulty is shared across subjects (Spearman ρ = 0.64, p < 0.001; within-subject reliability 0.94). It tracks the image's EEG split-half reliability (ρ ≈ 0.30 in both subjects) but not CLIP distinctiveness (ρ ≈ -0.05) or coarse category (Kruskal-Wallis p = 0.99). Easiest: meatloaf, omelet, baton, robot, seed. |
-
-Interpretation:
-- Decoding quality depends on how strongly and reliably an image drives the EEG. How unusual the image is in CLIP space does not matter.
-- Because the same images are easy for both participants, the image, not the person, sets the difficulty.
-- The deep-vs-linear gap is clear only for single trials. The loss effect (InfoNCE) is the robust model finding.
-
-## 6. Notes
-
-- If ridge sits exactly at chance (top-1 ~0.5%), suspect an image/trial ordering mismatch.
-  If it is low and `collapse_cos` is near 1, check that `center_targets` is on.
-- Validation uses 100 held-out training **concepts** (not images), so model selection measures
-  generalisation to unseen concepts, the same way the test set does.
