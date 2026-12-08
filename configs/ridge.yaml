@@ -1,0 +1,5 @@
+# python src/train.py --config configs/ridge.yaml --sub 1 2 3
+model: ridge
+pca_components: 256
+ridge_alphas_rel: [0.0001, 0.001, 0.01, 0.1, 1.0]
+val_concepts: 100

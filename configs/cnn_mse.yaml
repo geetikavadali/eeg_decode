@@ -1,0 +1,9 @@
+# python src/train.py --config configs/cnn_mse.yaml --sub 1 --seed 0 1 2
+model: eegnet
+loss: mse
+epochs: 40
+batch_size: 256
+lr: 0.001
+weight_decay: 0.01
+dropout: 0.5
+patience: 8

@@ -1,0 +1,11 @@
+# python src/train.py --config configs/cnn_infonce.yaml --sub 1 --seed 0 1 2
+model: eegnet
+loss: infonce
+temperature: 0.07
+proj_hidden: 512
+epochs: 40
+batch_size: 256
+lr: 0.001
+weight_decay: 0.01
+dropout: 0.5
+patience: 8

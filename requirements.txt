@@ -1,0 +1,12 @@
+numpy
+scipy
+scikit-learn
+torch
+torchvision
+open_clip_torch
+Pillow
+tqdm
+pyyaml
+matplotlib
+mne
+umap-learn

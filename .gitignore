@@ -1,0 +1,33 @@
+# AI agent / editor tooling
+.agents/
+.claude/
+skills-lock.json
+.vscode/
+.idea/
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# macOS
+.DS_Store
+
+# Datasets (multi-GB, downloadable from THINGS-EEG2)
+data/
+THINGS-EEG2/
+
+# Large experiment outputs (keep result.json / timeres JSONs)
+results/**/model.pt
+results/**/preds.npz
+
+# LaTeX build artifacts
+report/*.aux
+report/*.log
+report/*.out
+report/*.toc
+report/*.synctex.gz
+report/*.fdb_latexmk
+report/*.fls

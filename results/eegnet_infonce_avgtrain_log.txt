@@ -1,0 +1,109 @@
+
+=== eegnet_infonce_avgtrain_sub01_seed0 ===
+  ep   1  train_loss 5.4344  val_2way 0.6733
+  ep   2  train_loss 4.9978  val_2way 0.7222
+  ep   3  train_loss 4.7410  val_2way 0.7429
+  ep   4  train_loss 4.5726  val_2way 0.7521
+  ep   5  train_loss 4.4383  val_2way 0.7585
+  ep   6  train_loss 4.3205  val_2way 0.7610
+  ep   7  train_loss 4.2212  val_2way 0.7619
+  ep   8  train_loss 4.1402  val_2way 0.7645
+  ep   9  train_loss 4.0596  val_2way 0.7654
+  ep  10  train_loss 3.9930  val_2way 0.7651
+  ep  11  train_loss 3.9184  val_2way 0.7650
+  ep  12  train_loss 3.8507  val_2way 0.7671
+  ep  13  train_loss 3.7886  val_2way 0.7659
+  ep  14  train_loss 3.7244  val_2way 0.7645
+  ep  15  train_loss 3.6734  val_2way 0.7648
+  ep  16  train_loss 3.6077  val_2way 0.7649
+  ep  17  train_loss 3.5506  val_2way 0.7642
+  ep  18  train_loss 3.5123  val_2way 0.7635
+  ep  19  train_loss 3.4587  val_2way 0.7615
+  ep  20  train_loss 3.4215  val_2way 0.7620
+  early stop at epoch 20
+  single-trial: top1 0.044  top5 0.145  2way 0.754  collapse_cos 0.05
+  repeat-avg  : top1 0.165  top5 0.465  2way 0.927
+  saved -> results/eegnet_infonce_avgtrain_sub01_seed0
+
+=== eegnet_infonce_avgtrain_sub01_seed1 ===
+  ep   1  train_loss 5.4555  val_2way 0.6949
+  ep   2  train_loss 4.9819  val_2way 0.7360
+  ep   3  train_loss 4.7577  val_2way 0.7505
+  ep   4  train_loss 4.5961  val_2way 0.7593
+  ep   5  train_loss 4.4869  val_2way 0.7654
+  ep   6  train_loss 4.3795  val_2way 0.7703
+  ep   7  train_loss 4.2920  val_2way 0.7712
+  ep   8  train_loss 4.2031  val_2way 0.7733
+  ep   9  train_loss 4.1167  val_2way 0.7749
+  ep  10  train_loss 4.0431  val_2way 0.7782
+  ep  11  train_loss 3.9818  val_2way 0.7786
+  ep  12  train_loss 3.9160  val_2way 0.7785
+  ep  13  train_loss 3.8405  val_2way 0.7789
+  ep  14  train_loss 3.7896  val_2way 0.7799
+  ep  15  train_loss 3.7186  val_2way 0.7790
+  ep  16  train_loss 3.6676  val_2way 0.7777
+  ep  17  train_loss 3.6099  val_2way 0.7796
+  ep  18  train_loss 3.5649  val_2way 0.7784
+  ep  19  train_loss 3.5125  val_2way 0.7788
+  ep  20  train_loss 3.4690  val_2way 0.7785
+  ep  21  train_loss 3.4240  val_2way 0.7789
+  ep  22  train_loss 3.3810  val_2way 0.7791
+  early stop at epoch 22
+  single-trial: top1 0.042  top5 0.140  2way 0.747  collapse_cos 0.06
+  repeat-avg  : top1 0.150  top5 0.455  2way 0.927
+  saved -> results/eegnet_infonce_avgtrain_sub01_seed1
+
+=== eegnet_infonce_avgtrain_sub02_seed0 ===
+  ep   1  train_loss 5.4489  val_2way 0.6776
+  ep   2  train_loss 4.9457  val_2way 0.7305
+  ep   3  train_loss 4.6965  val_2way 0.7436
+  ep   4  train_loss 4.5566  val_2way 0.7528
+  ep   5  train_loss 4.4376  val_2way 0.7556
+  ep   6  train_loss 4.3456  val_2way 0.7609
+  ep   7  train_loss 4.2675  val_2way 0.7622
+  ep   8  train_loss 4.1790  val_2way 0.7641
+  ep   9  train_loss 4.1005  val_2way 0.7650
+  ep  10  train_loss 4.0352  val_2way 0.7668
+  ep  11  train_loss 3.9694  val_2way 0.7670
+  ep  12  train_loss 3.9040  val_2way 0.7679
+  ep  13  train_loss 3.8540  val_2way 0.7680
+  ep  14  train_loss 3.7986  val_2way 0.7685
+  ep  15  train_loss 3.7327  val_2way 0.7679
+  ep  16  train_loss 3.6750  val_2way 0.7673
+  ep  17  train_loss 3.6188  val_2way 0.7673
+  ep  18  train_loss 3.5846  val_2way 0.7667
+  ep  19  train_loss 3.5446  val_2way 0.7654
+  ep  20  train_loss 3.5112  val_2way 0.7649
+  ep  21  train_loss 3.4571  val_2way 0.7651
+  ep  22  train_loss 3.3889  val_2way 0.7653
+  early stop at epoch 22
+  single-trial: top1 0.045  top5 0.149  2way 0.757  collapse_cos 0.05
+  repeat-avg  : top1 0.180  top5 0.445  2way 0.920
+  saved -> results/eegnet_infonce_avgtrain_sub02_seed0
+
+=== eegnet_infonce_avgtrain_sub02_seed1 ===
+  ep   1  train_loss 5.4634  val_2way 0.6955
+  ep   2  train_loss 4.9584  val_2way 0.7401
+  ep   3  train_loss 4.7066  val_2way 0.7569
+  ep   4  train_loss 4.5688  val_2way 0.7650
+  ep   5  train_loss 4.4582  val_2way 0.7711
+  ep   6  train_loss 4.3705  val_2way 0.7755
+  ep   7  train_loss 4.2903  val_2way 0.7754
+  ep   8  train_loss 4.1996  val_2way 0.7767
+  ep   9  train_loss 4.1198  val_2way 0.7781
+  ep  10  train_loss 4.0630  val_2way 0.7791
+  ep  11  train_loss 3.9889  val_2way 0.7785
+  ep  12  train_loss 3.9339  val_2way 0.7791
+  ep  13  train_loss 3.8689  val_2way 0.7805
+  ep  14  train_loss 3.8017  val_2way 0.7792
+  ep  15  train_loss 3.7516  val_2way 0.7800
+  ep  16  train_loss 3.6922  val_2way 0.7785
+  ep  17  train_loss 3.6397  val_2way 0.7781
+  ep  18  train_loss 3.6037  val_2way 0.7785
+  ep  19  train_loss 3.5576  val_2way 0.7793
+  ep  20  train_loss 3.5131  val_2way 0.7782
+  ep  21  train_loss 3.4526  val_2way 0.7773
+  early stop at epoch 21
+  single-trial: top1 0.041  top5 0.141  2way 0.753  collapse_cos 0.04
+  repeat-avg  : top1 0.190  top5 0.445  2way 0.923
+  saved -> results/eegnet_infonce_avgtrain_sub02_seed1

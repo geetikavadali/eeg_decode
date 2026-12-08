@@ -1,0 +1,228 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{../figures/}}
+
+\title{Zero-shot Decoding of Visual Objects from EEG via CLIP Embeddings}
+\author{Geetika Vadali \\ CSE-8803 NBD}
+\date{30th November 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Can we read \emph{what} someone \emph{sees} from EEG brain signals? We decode which image a subject saw from cheap, noisy electroencephalography (EEG) measurements by predicting the image's CLIP embedding from the brain signal and then picking the closest of 200 test images belonging to object concepts never seen during training. Using the THINGS-EEG2 dataset in a low-resource setting (17 channels, 100\,Hz), we present a controlled comparison of model families (PCA + ridge, PCA + MLP and an EEGNet-style CNN) and losses (MSE, cosine and InfoNCE), combined with an analysis of what is decoded and when. Decoding works well above chance: the best model, an EEGNet trained with InfoNCE on averaged repeats, reaches 17.1\% top-1 and 45.3\% top-5 accuracy among 200 unseen images (chance 0.5\% / 2.5\%). The choice of loss matters more than the choice of architecture. Wrong guesses remain semantically close to the seen image, and representational similarity analysis shows that CLIP and category structure emerge in the EEG from about 50\,ms after image onset, with animacy following at about 150\,ms.
+\end{abstract}
+
+\section{Introduction}
+
+Electroencephalography (EEG) lets us ask \emph{when} the brain represents identity, category and meaning. Although EEG is cheap and has millisecond temporal resolution, it is also noisy and spatially coarse, which makes it a challenging signal from which to read out the content of visual perception.
+
+In this project, we decode which image a subject saw from their EEG measurements by predicting the image's CLIP embedding~\cite{radford2021clip} from the brain signal, and then picking the closest of 200 test images. Two design choices motivate this setup:
+\begin{itemize}
+    \item \textbf{Why zero-shot?} Mapping EEG data into CLIP space lets us decode \emph{new} concepts that were never seen during training. This helps us test whether EEG carries a general visual-semantic code, rather than a set of memorised class templates.
+    \item \textbf{Why CLIP?} It is a ready-made ``image-meaning space'' learned from a large amount of data, so the decoder only needs to learn a mapping from EEG into this space.
+\end{itemize}
+
+The overarching question is: \emph{what does EEG contain, and when?} We address it through four research questions:
+\begin{description}
+    \item[Q1:] How accurately can the seen image be identified?
+    \item[Q2:] How do brain-signal-specific deep networks (EEGNet-style) compare with simple linear models?
+    \item[Q3:] What is the relationship between the decoding performance and semantics?
+    \item[Q4:] How does decodable information evolve after the image appears, and how does the timing relate to the visual hierarchy?
+\end{description}
+
+This project seeks to present a controlled comparison of model families and losses in a low-resource setting (17 channels, 100\,Hz) in decoding visual information from EEG, combined with an analysis of what is decoded and when.
+
+\section{Data: THINGS-EEG2}
+
+We use the THINGS-EEG2 dataset~\cite{gifford2022things}, a large-scale EEG dataset recorded while participants viewed natural images of object concepts in a rapid serial visual presentation paradigm (each image shown for 100\,ms, followed by a 100\,ms blank). We work with the following subset:
+\begin{itemize}
+    \item 2 participants.
+    \item 17 electrodes over the back of the head (occipital and parietal sites), downsampled to 100\,Hz, in an epoch from $-200$ to 790\,ms relative to image onset.
+    \item \textbf{Training set:} 16,540 images (1,654 object concepts $\times$ 10 images), each shown 4 times.
+    \item \textbf{Test set:} 200 images from 200 object concepts that are \emph{unseen} during training, each shown 80 times.
+\end{itemize}
+
+Preparation uses training statistics only: each channel is standardised, repeats are averaged where required, and 100 training object concepts are held out for validation.
+
+\section{Methods}
+
+\subsection{Decoding setup}
+
+Every image is converted into a 512-dimensional CLIP (ViT-B/32) embedding using the frozen CLIP image encoder. A decoder learns to predict that vector from the EEG response to the image (Figure~\ref{fig:schematic}). At test time, the predicted vector is compared with the embeddings of all 200 unseen test images, and the closest one is the guess. Decoding is performed both on single trials and on repeat-averaged EEG.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.95\textwidth]{architecture_schematic.png}
+    \caption{\centering Decoding setup. The EEG encoder maps brain signals into the shared CLIP space, where the frozen CLIP image encoder embeds the visual stimulus. At test time, decoding is zero-shot image retrieval among 200 unseen images.}
+    \label{fig:schematic}
+\end{figure}
+
+\subsection{Models and losses}
+
+We compare three model families of increasing capacity:
+\begin{itemize}
+    \item \textbf{PCA + ridge:} the flattened EEG (channels $\times$ time) is reduced to 1,024 principal components, followed by a linear ridge regression to the CLIP embedding.
+    \item \textbf{PCA + MLP:} the same PCA features followed by a multi-layer perceptron.
+    \item \textbf{EEGNet-style CNN}~\cite{lawhern2018eegnet}: a compact convolutional network designed for brain signals (Figure~\ref{fig:eegnet}). A temporal convolution (16 filters of length 25) acts as a bank of frequency filters; a depthwise spatial convolution ($17 \times 1$, two per filter) learns channel weights; a separable convolution ($1 \times 9$ then $1 \times 1$) mixes features. A projection head (flattened $800 \rightarrow 512 \rightarrow 512$) produces an L2-normalised 512-dimensional CLIP embedding.
+\end{itemize}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.30\textwidth]{architecture_eegnet.png}
+    \caption{\centering EEGNet-style CNN used to map a $17 \times 100$ EEG epoch to a 512-dimensional CLIP embedding.}
+    \label{fig:eegnet}
+\end{figure}
+
+We train these models with two kinds of losses:
+\begin{itemize}
+    \item \textbf{MSE and cosine (regression):} the decoder tries to hit the exact CLIP vector of the seen image.
+    \item \textbf{InfoNCE (contrastive)}~\cite{oord2018cpc}: the decoder must pick the correct image out of the training batch, i.e.\ the predicted embedding should be closer to its own image's CLIP embedding than to those of the other images in the batch.
+\end{itemize}
+
+Additionally, we train with \textbf{repeat-averaged} inputs: the 4 repeats of each training image are averaged, leading to a cleaner signal but 4$\times$ fewer samples. All configurations are run for 2 subjects $\times$ 2 random seeds.
+
+\subsection{Evaluation protocol}
+
+Validation holds out 100 \emph{concepts}, not just images, so that model selection matches the zero-shot test. We report two scoring regimes:
+\begin{itemize}
+    \item \textbf{Single-trial scoring:} each of the 16,000 test trials (200 images $\times$ 80 repeats) is decoded individually.
+    \item \textbf{Repeat-averaged scoring:} the 80 repeats of each of the 200 test images are averaged before decoding.
+\end{itemize}
+The predicted vector is compared by cosine similarity with all 200 centred test embeddings. We then compute top-1 accuracy (chance 0.5\%), top-5 accuracy (chance 2.5\%) and 2-way accuracy (chance 50\%).
+
+To understand \emph{what} is decoded, we use three analysis tools: (i) \textbf{retrieval grids}, which show what the decoder picks for each test image; (ii) \textbf{semantic errors and categorical accuracy}, which ask whether wrong guesses are close in meaning; and (iii) \textbf{representational similarity analysis (RSA) over time}, which asks whether the EEG groups images in the same way as CLIP, coarse category and animacy. To understand \emph{when} information is decoded, we additionally train decoders on sliding time windows of the epoch.
+
+\section{Results}
+
+\subsection{Q1: Can we decode what someone saw? Yes, well above chance}
+
+Figure~\ref{fig:bars} and Table~\ref{tab:results} summarise zero-shot retrieval accuracy for all models. From one brain response (single trial), the correct image is the top-1 guess 5\% of the time, ten times the chance level of 0.5\%. Averaging many responses to the same image raises the top-1 accuracy to 17\%, and the right image is in the top-5 45\% of the time (chance 2.5\%).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.75\textwidth]{bars.png}
+    \caption{\centering Zero-shot 200-way retrieval accuracy on single-trial (top) and repeat-averaged (bottom) test EEG. Models to the right of the vertical line are trained on averaged repeats. Error bars show $\pm1$ s.d.\ across subjects and seeds; dashed and dotted lines mark top-1 and top-5 chance.}
+    \label{fig:bars}
+\end{figure}
+
+\begin{table}[htbp]
+    \centering
+    \caption{\centering Zero-shot 200-way retrieval accuracy (\%), averaged over subjects and seeds. Chance is 0.5\% (top-1) and 2.5\% (top-5).}
+    \label{tab:results}
+    \begin{tabular}{llcccc}
+        \toprule
+        & & \multicolumn{2}{c}{Single-trial} & \multicolumn{2}{c}{Repeat-averaged} \\
+        \cmidrule(lr){3-4} \cmidrule(lr){5-6}
+        Model & Loss & Top-1 & Top-5 & Top-1 & Top-5 \\
+        \midrule
+        PCA + ridge & MSE & 4 & 14 & 11 & 33 \\
+        PCA + MLP & MSE & 3 & 12 & 10 & 28 \\
+        PCA + MLP & cosine & 3 & 12 & 8 & 27 \\
+        EEGNet & MSE & 3 & 12 & 7 & 22 \\
+        EEGNet & cosine & 3 & 12 & 7 & 21 \\
+        EEGNet & InfoNCE & \textbf{5} & \textbf{18} & 10 & 33 \\
+        \midrule
+        \multicolumn{6}{l}{\emph{Trained on averaged repeats}} \\
+        PCA + ridge & MSE & 3 & 12 & 13 & 41 \\
+        EEGNet & InfoNCE & 4 & 14 & \textbf{17.1} & \textbf{45.3} \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Q2: Do deep networks beat simple models? Choice of loss helps more}
+
+When trained using MSE or cosine loss, the EEGNet performs on par with the linear ridge model (Table~\ref{tab:results}); in fact, on repeat-averaged test EEG, the regression-trained EEGNet falls behind PCA + ridge. The extra capacity of a deep network therefore does not, by itself, translate into better decoding in this low-resource setting.
+
+In contrast, the contrastive InfoNCE loss gives a significant gain of about +6 points top-5 on single trials (18\% vs.\ 12\%) and about +12 points on averaged EEG (33\% vs.\ 21\%) over the same EEGNet trained with regression losses. Training on averaged repeats further helps on averaged test EEG for both model families. However, on averaged EEG, the gain of the best deep model (17\% top-1) over the best ridge model (13\% top-1) is not significant given the variability across subjects and seeds. Overall, the choice of loss matters more than the choice of architecture.
+
+\subsection{Q3: Is the decoded information semantic? Yes}
+
+The retrieval grid in Figure~\ref{fig:retrieval} shows what the decoder picks for a random selection of test images. Even when the correct image is not the top guess, the guesses are more likely to be from the same category (for example, kitchen objects such as a ladle, wok and cleaver for a spoon) or to share semantically similar structure (objects shaped like a spoon, or box-shaped household appliances for a laundry basket).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.40\textwidth]{analysis/retrieval_sub-01.png}
+    \caption{\centering Retrieval grid for Subject 1 (repeat-averaged EEG, 10 random test images). Each row shows the seen image and the top-5 decoded images; the correct image is outlined in green.}
+    \label{fig:retrieval}
+\end{figure}
+
+Figure~\ref{fig:semantic} quantifies this observation. First, the CLIP similarity between the seen image and the wrongly decoded image is shifted towards higher values compared with random image pairs, i.e.\ wrong guesses are still semantically close (Figure~\ref{fig:semantic}a). Second, the coarse category of the seen image is decoded at roughly twice the chance rate (Figure~\ref{fig:semantic}b). Coarse categories like \textbf{food} and \textbf{animal} have the best decodings, which potentially relates to our evolutionary benefit in finding food and identifying predators (or prey). This is followed by kitchen, clothing and vehicles. The least decodable categories over single trials are \textbf{weapon}, \textbf{tool} and \textbf{plant}, but these categories also have the fewest data points in the test set. The category confusion matrix (Figure~\ref{fig:semantic}c) shows a strong diagonal, with off-diagonal confusions mostly between related categories (for example, kitchen, home furniture and music electronics).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{analysis/semantic.png}
+    \caption{\centering Semantic structure of decoding errors. (a) CLIP similarity between seen and wrongly decoded images vs.\ random image pairs. (b) Probability that the decoded image belongs to the same coarse category as the seen image on single trials, with chance (retrieval base rate) as dashed lines. (c) Category confusions as log2 enrichment over chance.}
+    \label{fig:semantic}
+\end{figure}
+
+\subsection{When does the EEG represent images like CLIP does?}
+
+To ask \emph{when} the brain groups images by meaning, we perform RSA over time: at every time point, the representational dissimilarity matrix (RDM) of the EEG responses to the 200 test images is correlated (Spearman $\rho$) with model RDMs derived from the CLIP image embeddings, the 11 coarse categories and an animate vs.\ inanimate split (animacy = animal category vs.\ all other categories). As shown in Figure~\ref{fig:rsa}, CLIP and category structure appear from about 50\,ms after image onset, while animacy appears later, from about 150\,ms. All three peak at about 350\,ms. So, EEG carries what \emph{kind} of object was seen, not just the picture, and this unfolds like a visual hierarchy.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.60\textwidth]{analysis/rsa_over_time.png}
+    \caption{\centering RSA over time between the EEG RDM and CLIP, coarse-category and animacy model RDMs. Thin lines show individual subjects; bars at the bottom mark significant time points; triangles mark onsets.}
+    \label{fig:rsa}
+\end{figure}
+
+\subsection{Q4: When is the information encoded?}
+
+Figure~\ref{fig:timeres} shows the decoding accuracy of PCA + ridge and EEGNet (cosine) decoders trained on sliding windows of the epoch. Information about the image appears about 50\,ms after image onset, peaks at about 100--200\,ms and is mostly gone by about 450\,ms. This is consistent with previous MEG--fMRI work on the temporal dynamics of object recognition~\cite{cichy2014resolving}. On repeat-averaged EEG, a second peak around 300\,ms is visible for the ridge decoder, suggesting that the later part of the response adds extra information. Overall, the brain encodes what it saw within the first 0.4 seconds, with the early part being more informative and the later part adding extra information.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{timeres_matched_sub01.png}
+    \caption{\centering Time-resolved decoding accuracy with sliding windows (Subject 1): single-trial top-1 (left), repeat-averaged top-1 (middle) and repeat-averaged top-5 (right). Shaded areas show variability across seeds; dotted lines mark chance.}
+    \label{fig:timeres}
+\end{figure}
+
+\section{Limitations and Future Work}
+
+This study has several limitations. First, we use only 2 participants, and the repeat-averaged scores are computed over just 200 images, which makes some comparisons between models statistically inconclusive. Second, we work in a low-resource setup with 17 channels at 100\,Hz, which discards spatial and spectral information available in the raw recordings. Third, we lack an inter-subject analysis, so we cannot yet say whether a decoder trained on one subject generalises to another.
+
+Given enough compute, future work would extend this analysis to all 10 participants of THINGS-EEG2, use the 63-channel, 250\,Hz raw data, evaluate larger CLIP models as target spaces, and generate images from the decoded embeddings.
+
+\section{Conclusion}
+
+Decoding visual information from EEG works well above chance, even in a zero-shot, low-resource setting. The best model is the EEGNet trained with InfoNCE on averaged repeats, yielding 17.1\% top-1 and 45.3\% top-5 accuracy among 200 unseen images. The contrastive InfoNCE loss clearly outperforms MSE and cosine losses, and training on averaged repeats helps, whereas a deep architecture alone offers little advantage over a linear ridge model. Visual information appears at about 50--70\,ms after image onset, peaks at 100--200\,ms and dies around 450\,ms. Finally, the information in the EEG carries not only appearance but also meaning: wrong guesses are still semantically close, and broad category is decoded at about twice chance.
+
+\begin{thebibliography}{9}
+
+\bibitem{gifford2022things}
+A.~T. Gifford, K.~Dwivedi, G.~Roig, and R.~M. Cichy.
+\newblock A large and rich EEG dataset for modeling human visual object recognition.
+\newblock \emph{NeuroImage}, 264:119754, 2022.
+
+\bibitem{lawhern2018eegnet}
+V.~J. Lawhern, A.~J. Solon, N.~R. Waytowich, S.~M. Gordon, C.~P. Hung, and B.~J. Lance.
+\newblock EEGNet: a compact convolutional neural network for EEG-based brain--computer interfaces.
+\newblock \emph{Journal of Neural Engineering}, 15(5):056013, 2018.
+
+\bibitem{cichy2014resolving}
+R.~M. Cichy, D.~Pantazis, and A.~Oliva.
+\newblock Resolving human object recognition in space and time.
+\newblock \emph{Nature Neuroscience}, 17(3):455--462, 2014.
+
+\bibitem{radford2021clip}
+A.~Radford, J.~W. Kim, C.~Hallacy, A.~Ramesh, G.~Goh, S.~Agarwal, G.~Sastry, A.~Askell, P.~Mishkin, J.~Clark, G.~Krueger, and I.~Sutskever.
+\newblock Learning transferable visual models from natural language supervision.
+\newblock In \emph{International Conference on Machine Learning (ICML)}, 2021.
+
+\bibitem{oord2018cpc}
+A.~van~den Oord, Y.~Li, and O.~Vinyals.
+\newblock Representation learning with contrastive predictive coding.
+\newblock \emph{arXiv preprint arXiv:1807.03748}, 2018.
+
+\end{thebibliography}
+
+\end{document}
