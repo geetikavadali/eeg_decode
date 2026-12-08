@@ -4,6 +4,7 @@
 skills-lock.json
 .vscode/
 .idea/
+.gitignore/
 
 # Python
 .venv/
